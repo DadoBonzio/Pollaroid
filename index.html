@@ -102,13 +102,16 @@
 <body>
 
     <div class="container">
-        <h1>LED Controller</h1>
+        <h1>Pollaroid App!</h1>
         <div id="status">Status: Disconnected</div>
 
         <button id="connectBtn">Scan & Connect</button>
         <div id="controlButtons" style="display: none;">
-            <button id="onBtn">TURN ON</button>
-            <button id="offBtn">TURN OFF</button>
+            <div style="margin: 15px 0;">
+                <label for="timerInput" style="display: block; margin-bottom: 8px; color: #333; font-weight: bold;">Timer (seconds):</label>
+                <input type="number" id="timerInput" min="0" value="5" style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; box-sizing: border-box;">
+            </div>
+            <button id="onBtn">Shoot!</button>
         </div>
 
         <div id="log"></div>
@@ -141,7 +144,10 @@
         const connectBtn = document.getElementById('connectBtn');
         const controlDiv = document.getElementById('controlButtons');
         const onBtn = document.getElementById('onBtn');
-        const offBtn = document.getElementById('offBtn');
+        const timerInput = document.getElementById('timerInput');
+        
+        let timerInterval = null;
+        let countdownValue = 0;
 
         function log(message) {
             console.log(message);
@@ -210,8 +216,34 @@
         }
 
         connectBtn.addEventListener('click', connect);
-        onBtn.addEventListener('click', () => sendCommand('on'));
-        offBtn.addEventListener('click', () => sendCommand('off'));
+        onBtn.addEventListener('click', () => {
+            const timerSeconds = parseInt(timerInput.value) || 0;
+            if (timerSeconds <= 0) {
+                sendCommand('on');
+            } else {
+                startCountdown(timerSeconds);
+            }
+        });
+
+        function startCountdown(seconds) {
+            countdownValue = seconds;
+            onBtn.disabled = true;
+            timerInput.disabled = true;
+            onBtn.textContent = `Shooting... (${countdownValue}s)`;
+
+            timerInterval = setInterval(() => {
+                countdownValue--;
+                onBtn.textContent = `Shooting... (${countdownValue}s)`;
+
+                if (countdownValue <= 0) {
+                    clearInterval(timerInterval);
+                    sendCommand('on');
+                    onBtn.textContent = 'Shoot!';
+                    onBtn.disabled = false;
+                    timerInput.disabled = false;
+                }
+            }, 1000);
+        }
 
         if (!navigator.bluetooth) {
             updateStatus("Web Bluetooth NOT supported in this browser.", false);
